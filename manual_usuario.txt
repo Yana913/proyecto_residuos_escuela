@@ -1,0 +1,418 @@
+MANUAL DE USUARIO
+Patrones de consumo de agua, electricidad y residuos en escuelas
+================================================================
+
+CONTENIDO
+  1. ¿Para qué sirve la aplicación?
+  2. Instalación y ejecución
+  3. Recorrido rápido
+  4. Fuentes de datos y carga de archivos
+  5. Mapeo de columnas
+  6. Limpieza y filtros
+  7. Indicadores superiores
+  8. Pestaña Exploración
+  9. Pestaña Agrupamiento
+ 10. Pestaña Regresión
+ 11. Pestaña Clasificación
+ 12. Pestaña Datos
+ 13. Cómo sacarle el máximo provecho
+ 14. Problemas frecuentes
+ 15. Glosario
+
+
+1. ¿PARA QUÉ SIRVE LA APLICACIÓN?
+---------------------------------
+Sirve para experimentar con modelos de aprendizaje automático usando datos de
+recursos escolares. Puede cambiar datos, variables, modelos y parámetros, y ver
+de inmediato cómo cambian los resultados. No necesita programar.
+
+Responde a cuatro preguntas:
+  - Exploración:    ¿cómo se ven mis datos?
+  - Agrupamiento:   ¿qué perfiles de escuelas se parecen entre sí?
+  - Regresión:      ¿cuánto se esperaría de un recurso, dadas otras variables?
+  - Clasificación:  ¿se puede reconocer a una escuela de alto consumo?
+
+
+2. INSTALACIÓN Y EJECUCIÓN
+--------------------------
+a) Instale Python.
+b) Ponga en una misma carpeta app.py, data_loader.py, modelos.py y
+   requirements.txt.
+c) Abra una terminal en esa carpeta y ejecute:
+       python -m pip install -r requirements.txt
+d) Inicie la aplicación:
+       python -m streamlit run app.py
+e) Se abrirá en el navegador (normalmente http://localhost:8501).
+f) Para cerrarla, presione Ctrl + C en la terminal.
+
+
+3. RECORRIDO RÁPIDO
+-------------------
+1) En la barra lateral deje "Datos de demostración".
+2) Mire la pestaña Exploración.
+3) En Agrupamiento, mueva el número de grupos (k).
+4) En Regresión, cambie de modelo y compare R² y el error.
+5) En Clasificación, cambie el percentil y observe la matriz de confusión.
+
+Los resultados se recalculan solos cada vez que cambia un control.
+
+
+4. FUENTES DE DATOS Y CARGA DE ARCHIVOS
+---------------------------------------
+Se eligen en la barra lateral, en "1 · Fuente de datos".
+
+4.1 Datos de demostración
+Son datos INVENTADOS para practicar. Con el control "Número de escuelas
+simuladas" puede elegir de 100 a 1500 (400 por defecto). Incluyen zonas,
+niveles, los años 2023 a 2025 y número de estudiantes.
+No saque conclusiones sobre escuelas reales con estos datos.
+
+4.2 Dataset público (URL)
+Trae cargada la dirección de un archivo de servicios públicos de escuelas
+estatales de Queensland (Australia). Presione "Descargar / recargar".
+Requiere internet. Sus valores representan GASTO, no necesariamente consumo
+físico. También puede pegar la dirección directa de otro .csv, .xls o .xlsx.
+Si la descarga falla, baje el archivo a mano y súbalo como archivo propio.
+
+4.3 Subir mi archivo (CSV/Excel)
+Acepta .csv, .xls y .xlsx.
+
+Cómo preparar el archivo:
+  - Una fila por escuela (y por periodo, si tiene varios).
+  - Una fila de encabezados con el nombre de cada columna.
+  - Al menos una columna de electricidad, agua o residuos.
+  - Sin filas de totales, porque se tratarían como una escuela más.
+  - Use la misma unidad en toda una columna (kWh, litros, pesos, etc.).
+  - Guarde los CSV con codificación UTF-8 (en Excel: "CSV UTF-8").
+
+IMPORTANTE SOBRE LOS NÚMEROS
+Use el PUNTO como separador decimal. La coma se elimina en las columnas que
+se leen como texto:
+    1,234.50   se lee como 1234.5      (correcto)
+    1234,50    se lee como 123450      (INCORRECTO)
+    1.234,50   se lee como 1.2345      (INCORRECTO)
+La aplicación no avisa de este error, así que revise los valores en la pestaña
+Datos después de cargar.
+
+Ejemplo de CSV:
+    escuela,region,periodo,electricidad,agua,residuos,estudiantes
+    Escuela A,Norte,2024,12500,4300,1800,420
+    Escuela B,Sur,2024,30100.50,9800,3900,1100
+    Escuela C,Centro,2024,8700,3100,1200,260
+
+El ejemplo muestra el formato; para usar los modelos necesita al menos 20 filas.
+
+4.4 Opciones de lectura
+  - Hoja: aparece si el Excel tiene varias hojas.
+  - Fila del encabezado (0 = primera): súbala si el archivo tiene títulos o
+    notas antes de los nombres de columna. Si el encabezado está en la tercera
+    fila, escriba 2.
+
+
+5. MAPEO DE COLUMNAS
+--------------------
+Aparece con el dataset público y con archivos propios. Indica a la aplicación
+qué significa cada columna:
+
+  Escuela              Nombre. Sin ella se usan "Escuela 1", "Escuela 2", etc.
+  Grupo/región         Categoría para filtrar y colorear.
+  Periodo/año          Permite filtrar y ver tendencias.
+  N.º de estudiantes   Permite calcular consumo por estudiante.
+  Electricidad         Una o varias columnas.
+  Agua                 Una o varias columnas.
+  Residuos/basura      Una o varias columnas.
+
+Si elige varias columnas para un recurso, se SUMAN (por ejemplo, agua más
+alcantarillado). Sume solo columnas con la misma unidad.
+
+La aplicación sugiere columnas buscando sobre todo palabras en inglés. Con
+encabezados en español es probable que deba elegirlas a mano. Revise siempre
+las sugerencias antes de interpretar resultados.
+
+
+6. LIMPIEZA Y FILTROS
+---------------------
+En "3 · Limpieza y filtros":
+
+  Eliminar valores negativos
+      Convierte los negativos en datos faltantes.
+  Eliminar filas sin datos de recursos
+      Quita las filas que no tienen ningún recurso.
+  Grupo / región y Periodo
+      Elija qué categorías incluir. Deje siempre al menos una.
+  Controles de Electricidad, Agua y Residuos
+      Limitan el rango de valores.
+  Buscar escuela
+      Deja solo los nombres que contienen el texto. Evite símbolos como
+      paréntesis o asteriscos.
+
+Los filtros afectan a TODAS las pestañas, incluidos los modelos.
+
+Atención: los controles de rango excluyen las filas a las que les falte ese
+recurso, aunque no haya movido el control. Si sus datos tienen huecos, el
+número de filas puede ser menor de lo esperado.
+
+
+7. INDICADORES SUPERIORES
+-------------------------
+  Escuelas/filas   Filas que quedan tras los filtros. Si una escuela aparece en
+                   tres años, cuenta tres veces. El número pequeño indica
+                   cuántas filas quitaron los filtros.
+  Mediana          Valor central de cada recurso: la mitad de las filas está por
+                   debajo y la mitad por encima. Le afectan poco los valores
+                   extremos.
+
+
+8. PESTAÑA EXPLORACIÓN
+----------------------
+Distribución (histograma)
+    Muestra cuántas filas hay en cada rango de valores. Una "cola" larga a la
+    derecha indica pocas escuelas con valores muy altos. "Escala logarítmica"
+    cambia el eje horizontal para observar valores muy distintos.
+
+Dispersión (Eje X / Eje Y)
+    Cada punto es una fila. Pase el cursor para ver la escuela. La "Línea de
+    tendencia" resume la relación lineal entre ambos recursos.
+
+Correlaciones
+    Van de -1 a 1:
+      cerca de  1: suben juntos
+      cerca de  0: no hay relación lineal clara
+      cerca de -1: uno sube y el otro baja
+    Como guía aproximada, un valor absoluto mayor que 0.7 es fuerte y uno menor
+    que 0.3 es débil. Correlación NO significa causa: dos recursos pueden subir
+    juntos solo porque las escuelas grandes gastan más de todo.
+
+Tendencia por periodo
+    Aparece si hay más de un periodo. Muestra la mediana de cada uno. Los
+    periodos se ordenan como texto: use años (2024) o fechas AAAA-MM.
+
+Ranking
+    Muestra los valores más altos (de 5 a 30 filas). Si una escuela tiene
+    varios periodos, sus valores pueden acumularse en una misma barra.
+
+Los gráficos se colorean por grupo solo si hay 8 grupos o menos (el ranking
+siempre usa color).
+
+
+9. PESTAÑA AGRUPAMIENTO (K-Means)
+---------------------------------
+Forma grupos de escuelas parecidas sin decirle de antemano cuáles son.
+
+9.1 Parámetros
+  Variables
+      En qué características se basa el parecido. Elija al menos 2. Con totales,
+      los grupos suelen reflejar el TAMAÑO de la escuela. Con las variables
+      "_por_est" (por estudiante) reflejan la INTENSIDAD de consumo.
+  Número de grupos (k)
+      De 2 a 10 (3 por defecto).
+  Escalado
+      Pone las variables en escalas comparables.
+      Estándar (z-score): opción general recomendada.
+      Min-Max: lleva todo al rango 0 a 1; es sensible a valores extremos.
+  Transformación log(1+x)
+      Reduce el peso de los valores muy altos. Conviene dejarla activada si hay
+      mucha diferencia entre escuelas.
+
+9.2 Resultados
+  Silueta (-1 a 1)
+      Indica qué tan separados están los grupos. Guía aproximada:
+        más de 0.5       grupos bien definidos
+        0.25 a 0.5       estructura moderada, con solapamiento
+        menos de 0.25    grupos poco claros
+  Inercia
+      Qué tan compactos son los grupos; menor es mejor. Siempre baja al aumentar
+      k. Compare solo con las mismas variables, datos y escalado.
+  Varianza explicada PCA (2D)
+      Porcentaje de la información que conserva el gráfico de dos ejes. Si es
+      bajo, dos grupos pueden verse mezclados aunque estén separados.
+  Grupos en el plano PCA
+      PC1 y PC2 son combinaciones de sus variables; no tienen unidades. Puntos
+      cercanos suelen corresponder a escuelas parecidas.
+  Distribución por grupo (cajas)
+      La línea central es la mediana, la caja contiene la mitad central de los
+      datos y los puntos sueltos son valores atípicos.
+  Perfil (mediana) de cada grupo
+      La tabla más útil para describir cada grupo, en las unidades originales.
+      "n_escuelas" indica cuántas filas tiene.
+
+Los nombres "Grupo 1", "Grupo 2"... son etiquetas sin orden: Grupo 1 no es
+mejor ni menor que Grupo 2.
+
+9.3 Elegir k
+Marque "Calcular curva del codo / silueta". Verá la silueta para cada k (la
+aplicación grafica solo la silueta, no la inercia). Este gráfico sustituye al
+de cajas mientras esté marcado. Busque un k con silueta alta cuyos grupos
+además tengan sentido al mirar la tabla de perfiles.
+
+
+10. PESTAÑA REGRESIÓN
+---------------------
+Predice el valor numérico de un recurso.
+
+10.1 Controles
+  Variable a predecir     El recurso que quiere estimar.
+  Variables predictoras   Los otros recursos y el número de estudiantes.
+  Modelo                  Random Forest aparece seleccionado al inicio.
+  % para prueba           De 10 a 50 (25 por defecto). Datos que el modelo no
+                          usa para aprender y sirven para evaluarlo.
+  Predecir en escala log  Útil si hay pocos valores muy grandes.
+
+10.2 Modelos
+  Regresión lineal    Relación en línea recta. Simple y fácil de explicar.
+  Ridge               Lineal, pero limita coeficientes grandes.
+  Random Forest       Promedia muchos árboles. Capta relaciones no lineales.
+  Gradient Boosting   Árboles en secuencia; cada uno corrige errores previos.
+
+10.3 Parámetros
+  alpha (Ridge, 0.01 a 100)
+      A mayor valor, más se limita el modelo. Con pocas variables y muchas filas
+      su efecto puede ser pequeño.
+  Árboles (50 a 500)
+      Más árboles tardan más. En Random Forest suelen estabilizar el resultado;
+      en Gradient Boosting demasiados pueden causar sobreajuste.
+  Profundidad máx. (0 a 20)
+      Complejidad de cada árbol. Muy alta puede memorizar los datos. El 0
+      significa "sin límite" en Random Forest, pero en Gradient Boosting la
+      aplicación usa profundidad 3.
+
+10.4 Resultados
+  R² (prueba)
+      Proporción de la variación que explica el modelo.
+        1      predicción perfecta
+        0.70   explica cerca del 70 % de la variación
+        0      no mejora a predecir siempre el promedio
+        < 0    es peor que predecir el promedio
+  Error absoluto medio (MAE)
+      En promedio, cuánto se equivoca, en las unidades del recurso. Ejemplo: un
+      MAE de 1,500 significa errores típicos de unas 1,500 unidades. Compárelo
+      con la mediana para saber si es mucho.
+  Filas entrenamiento / prueba
+      Cuántos datos se usaron para aprender y para evaluar.
+  Real vs. predicho
+      Cuanto más cerca de la línea punteada estén los puntos, mejor. Encima de
+      la línea: el modelo estimó de más. Debajo: estimó de menos.
+  Importancia de variables
+      Cuánto pesa cada variable en el modelo (suma 1). No indica si el efecto
+      es positivo o negativo, ni demuestra causa.
+
+10.5 Simulador
+Abra "¿cuánto se esperaría para una escuela hipotética?", escriba los valores y
+lea la estimación. Es una aproximación: revise el R² y el MAE antes de confiar
+en ella. Es poco fiable con valores fuera de lo observado; los modelos de
+árboles, en particular, no extrapolan.
+
+
+11. PESTAÑA CLASIFICACIÓN
+-------------------------
+Predice si una fila es de "Alto consumo" o "Normal".
+
+11.1 Controles
+  Recurso a clasificar    Recurso que define "alto".
+  Variables predictoras   Los otros recursos y el número de estudiantes.
+  Percentil               De 50 a 95 (75 por defecto). Con 75, se considera
+                          "alto" aproximadamente el 25 % superior.
+  Modelo y % para prueba  Igual que en regresión.
+
+"Alto" es RELATIVO a los datos filtrados: si cambia los filtros, cambia el
+umbral. No significa que la escuela desperdicie recursos. Se usa el total del
+recurso, no el valor por estudiante.
+
+11.2 Modelos y parámetros
+  Regresión logística   Calcula la probabilidad de ser "alto".
+      C (0.01 a 10): valores bajos simplifican el modelo; altos le dan más
+      libertad.
+  Árbol de decisión     Secuencia de preguntas sí/no. Profundidad 0 = 4.
+  Random Forest         Vota entre muchos árboles. Profundidad 0 = sin límite.
+
+11.3 Resultados
+  Umbral de "alto"
+      Valor a partir del cual una fila es "alta".
+  Exactitud
+      Porcentaje de aciertos. Cuidado: con percentil 75, responder siempre
+      "Normal" ya acertaría cerca del 75 %. Con percentil 95, cerca del 95 %.
+  F1 (clase "alto", 0 a 1)
+      Combina cuántas alarmas fueron correctas y cuántos casos altos se
+      encontraron. Más alto es mejor. Es más útil que la exactitud aquí.
+  Matriz de confusión (filas = real, columnas = predicho)
+
+                      Predicho Normal     Predicho Alto
+      Real Normal     Acierto             Falsa alarma
+      Real Alto       Caso no detectado   Acierto
+
+      Ejemplo con 100 filas de prueba: Normal/Normal 70, Normal/Alto 5,
+      Alto/Normal 10, Alto/Alto 15.
+        Exactitud    = (70 + 15) / 100 = 85 %
+        Precisión    = 15 / (15 + 5)   = 75 %  (alarmas correctas)
+        Sensibilidad = 15 / (15 + 10)  = 60 %  (casos altos detectados)
+        F1           = 0.667
+  Importancia de variables
+      Igual que en regresión.
+
+
+12. PESTAÑA DATOS
+-----------------
+Muestra la tabla ya limpia y filtrada, con las columnas por estudiante si hay
+número de estudiantes. "Descargar datos filtrados (CSV)" guarda esa tabla. La
+descarga no incluye los grupos ni las predicciones de los modelos.
+
+Para revisar las escuelas de alto consumo, anote el umbral de Clasificación y
+ordene en esta tabla la columna del recurso (clic en su encabezado).
+
+
+13. CÓMO SACARLE EL MÁXIMO PROVECHO
+-----------------------------------
+1) Revise los datos en la pestaña Datos antes de modelar.
+2) Explore distribuciones y valores extremos.
+3) Cambie UNA sola cosa a la vez para saber qué causó la diferencia.
+4) Empiece con un modelo simple (lineal o logística) y compárelo con los de
+   árboles. Si no mejoran, prefiera el simple.
+5) Pruebe distintos % de prueba. Si el resultado cambia mucho, es inestable.
+6) Anote sus experimentos, porque la aplicación no los guarda:
+
+     Datos/filtros | Modelo | Parámetros | R² / F1 | MAE | Observaciones
+
+7) Experimentos sugeridos:
+   - Agrupe con totales y luego con valores por estudiante.
+   - Compare la silueta con y sin transformación logarítmica.
+   - Suba la profundidad de los árboles y observe si mejora la prueba.
+   - Cambie el percentil de 75 a 90 y compare exactitud y F1.
+   - Quite el número de estudiantes de las predictoras y mida cuánto empeora.
+
+Use los resultados para decidir qué revisar, no como prueba definitiva.
+
+
+14. PROBLEMAS FRECUENTES
+------------------------
+"Asigna al menos una columna..."
+    Elija columnas de recursos en el mapeo.
+"No quedan datos tras la limpieza"
+    Revise el mapeo, la hoja, la fila del encabezado y el formato numérico.
+"Solo quedan N filas..." / no aparecen los modelos
+    Amplíe los filtros; se necesitan al menos 20 filas.
+"Selecciona al menos 2 variables..."
+    Agregue variables en Agrupamiento.
+No aparecen variables predictoras
+    Se necesita otro recurso o el número de estudiantes.
+No se puede leer el CSV
+    Guárdelo como CSV UTF-8 y revise la fila del encabezado.
+Números demasiado grandes o pequeños
+    Probablemente usan coma decimal (vea el punto 4.3).
+No se descarga el dataset público
+    Revise su conexión o súbalo como archivo propio.
+"python" o "streamlit" no se reconoce
+    Verifique la instalación de Python y use los comandos del punto 2.
+
+
+15. GLOSARIO
+------------
+Entrenamiento   Datos con los que el modelo aprende.
+Prueba          Datos reservados para evaluarlo.
+Variable        Cada característica (agua, estudiantes, etc.).
+Predictora      Variable usada para estimar otra.
+Parámetro       Ajuste que usted elige antes de entrenar.
+Sobreajuste     El modelo memoriza y falla con datos nuevos.
+Mediana         Valor central de los datos ordenados.
+Percentil 75    Valor bajo el cual queda cerca del 75 % de los datos.
+Atípico         Valor muy distinto de la mayoría.
+PCA             Técnica que resume varias variables en menos ejes.
